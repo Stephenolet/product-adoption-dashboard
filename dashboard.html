@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agricultural Product Adoption Dashboard</title>
+<style>
+
+  :root {
+    --g-dark:   #1C3D1C;
+    --g-mid:    #2C6E2E;
+    --g-light:  #5A9A3C;
+    --moss:     #8FBC45;
+    --cream:    #F4F2EC;
+    --sand:     #E8E4D9;
+    --white:    #FFFFFF;
+    --coal:     #1A1A1A;
+    --slate:    #4A5568;
+    --line:     #D4D0C8;
+    --amber:    #D97706;
+    --red:      #C0392B;
+    --teal:     #0B7285;
+    --teal-l:   #E0F4F7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: system-ui, sans-serif;
+    background: var(--cream);
+    color: var(--coal);
+    min-height: 100vh;
+  }
+
+  /* ── TOPBAR ── */
+  header {
+    background: var(--g-dark);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    border-bottom: 3px solid var(--moss);
+  }
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .logo-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--moss); flex-shrink: 0;
+  }
+  .logo-text { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.08em; text-transform: uppercase; }
+  .logo-sub  { font-size: 11px; color: #8FBC45; font-weight: 400; margin-top: 1px; }
+
+  .header-right { display: flex; align-items: center; gap: 20px; }
+  .week-badge {
+    background: var(--moss); color: var(--g-dark);
+    font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    cursor: pointer; user-select: none;
+    transition: background .15s;
+  }
+  .week-badge:hover { background: #a8d45a; }
+  .live-dot {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--moss); font-weight: 600;
+  }
+  .live-dot::before {
+    content: '';
+    width: 7px; height: 7px; border-radius: 50%; background: var(--moss);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  /* ── WEEK SELECTOR ── */
+  .week-nav {
+    background: var(--g-mid);
+    padding: 10px 28px;
+    display: flex; align-items: center; gap: 0;
+    overflow-x: auto;
+  }
+  .wk-btn {
+    background: none; border: none; color: rgba(255,255,255,.55);
+    font-size: 12px; font-family: 'IBM Plex Mono', monospace; font-weight: 600;
+    padding: 6px 16px; cursor: pointer; border-radius: 4px;
+    transition: all .15s; white-space: nowrap;
+  }
+  .wk-btn:hover { color: #fff; background: rgba(255,255,255,.1); }
+  .wk-btn.active { color: var(--g-dark); background: var(--moss); }
+
+  /* ── MAIN LAYOUT ── */
+  main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── ALERT BANNER ── */
+  .alert {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: #fff8e6; border: 1.5px solid var(--amber); border-radius: 8px;
+    padding: 12px 16px; margin-bottom: 22px;
+    font-size: 13px; line-height: 1.5;
+  }
+  .alert.good { background: #edf7ee; border-color: var(--g-mid); }
+  .alert.bad  { background: #fdf2f2; border-color: var(--red); }
+  .alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .alert strong { font-weight: 700; }
+
+  /* ── KPI STRIP ── */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: var(--white); border-radius: 8px;
+    border: 1px solid var(--line);
+    padding: 16px 18px; position: relative; overflow: hidden;
+  }
+  .kpi::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  }
+  .kpi.green::before  { background: var(--g-mid); }
+  .kpi.teal::before   { background: var(--teal); }
+  .kpi.amber::before  { background: var(--amber); }
+  .kpi.red::before    { background: var(--red); }
+  .kpi.moss::before   { background: var(--moss); }
+  .kpi-label { font-size: 11px; color: var(--slate); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .kpi-value { font-size: 30px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+  .kpi.green  .kpi-value { color: var(--g-mid); }
+  .kpi.teal   .kpi-value { color: var(--teal); }
+  .kpi.amber  .kpi-value { color: var(--amber); }
+  .kpi.red    .kpi-value { color: var(--red); }
+  .kpi.moss   .kpi-value { color: var(--g-light); }
+  .kpi-sub { font-size: 11px; color: var(--slate); font-family: 'IBM Plex Mono', monospace; }
+  .kpi-delta {
+    position: absolute; top: 14px; right: 14px;
+    font-size: 11px; font-weight: 700; font-family: 'IBM Plex Mono', monospace;
+    padding: 2px 7px; border-radius: 12px;
+  }
+  .kpi-delta.up   { background: #edf7ee; color: var(--g-mid); }
+  .kpi-delta.down { background: #fdf2f2; color: var(--red); }
+  .kpi-delta.flat { background: #fef3c7; color: var(--amber); }
+
+  /* ── PROGRESS BAR ── */
+  .prog-wrap {
+    background: var(--sand); border-radius: 4px; height: 8px; overflow: hidden; margin-top: 6px;
+  }
+  .prog-bar { height: 100%; border-radius: 4px; transition: width .4s; }
+
+  /* ── GRID ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .grid3 { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-bottom: 18px; }
+
+  .card {
+    background: var(--white); border-radius: 8px;
+    border: 1px solid var(--line); padding: 20px 22px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; color: var(--g-dark);
+    text-transform: uppercase; letter-spacing: .06em; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title span { font-size: 10px; font-weight: 600; color: var(--slate); text-transform: none; letter-spacing: 0; }
+
+  /* ── DISTRICT TABLE ── */
+  .dist-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .dist-table th {
+    text-align: left; font-size: 10.5px; font-weight: 700;
+    color: var(--slate); text-transform: uppercase; letter-spacing: .05em;
+    padding: 6px 10px; border-bottom: 1.5px solid var(--line);
+  }
+  .dist-table td { padding: 10px 10px; border-bottom: 1px solid #f0eee8; vertical-align: middle; }
+  .dist-table tr:last-child td { border-bottom: none; }
+  .dist-table tr:hover td { background: #f9f8f4; }
+  .status-pill {
+    display: inline-block; padding: 2px 10px; border-radius: 20px;
+    font-size: 10.5px; font-weight: 700; font-family: 'IBM Plex Mono', monospace;
+  }
+  .on-track  { background: #edf7ee; color: var(--g-mid); }
+  .at-risk   { background: #fef3c7; color: var(--amber); }
+  .off-track { background: #fdf2f2; color: var(--red); }
+
+  /* ── MINI BAR ── */
+  .mini-bar-wrap { width: 90px; height: 8px; background: var(--sand); border-radius: 4px; display: inline-block; vertical-align: middle; }
+  .mini-bar      { height: 100%; border-radius: 4px; }
+
+  /* ── PAYMENT FUNNEL ── */
+  .funnel-steps { display: flex; flex-direction: column; gap: 8px; }
+  .funnel-row { display: flex; align-items: center; gap: 10px; }
+  .funnel-label { font-size: 12px; color: var(--coal); width: 170px; flex-shrink: 0; }
+  .funnel-bar-outer { flex: 1; background: var(--sand); border-radius: 4px; height: 22px; position: relative; overflow: hidden; }
+  .funnel-bar-fill  { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px;
+    font-size: 11px; font-weight: 700; color: var(--white); font-family: 'IBM Plex Mono', monospace; transition: width .4s; }
+  .funnel-n { font-size: 11px; color: var(--slate); font-family: 'IBM Plex Mono', monospace; width: 60px; text-align: right; flex-shrink: 0; }
+
+  /* ── FACILITATOR TABLE ── */
+  .fac-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .fac-table th { text-align: left; font-size: 10px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: .05em; padding: 6px 8px; border-bottom: 1.5px solid var(--line); }
+  .fac-table td { padding: 9px 8px; border-bottom: 1px solid #f0eee8; vertical-align: middle; }
+  .fac-table tr:last-child td { border-bottom: none; }
+
+  /* ── FLAG ITEMS ── */
+  .flag-list { display: flex; flex-direction: column; gap: 8px; }
+  .flag-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; border-radius: 6px; font-size: 12px; line-height: 1.45;
+  }
+  .flag-item.warn  { background: #fff8e6; border-left: 3px solid var(--amber); }
+  .flag-item.crit  { background: #fdf2f2; border-left: 3px solid var(--red); }
+  .flag-item.good  { background: #edf7ee; border-left: 3px solid var(--g-mid); }
+  .flag-icon { font-size: 15px; flex-shrink: 0; }
+  .flag-text strong { font-weight: 700; display: block; margin-bottom: 2px; }
+
+  /* ── CHART CONTAINERS ── */
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap.tall { height: 260px; }
+
+  @media(max-width:900px){ .kpi-strip{grid-template-columns:repeat(2,1fr)} .grid2,.grid3{grid-template-columns:1fr} .card{overflow-x:auto} }
+  @media(max-width:520px){ .kpi-strip{grid-template-columns:1fr} header{height:auto;min-height:60px;padding:12px} main{padding:14px} }
+  /* ── FOOTER ── */
+  footer {
+    text-align: center; font-size: 11px; color: var(--slate);
+    padding: 20px 28px; border-top: 1px solid var(--line);
+    font-family: 'IBM Plex Mono', monospace; margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <div>
+      <div class="logo-text">Agricultural programme · Synthetic demo</div>
+      <div class="logo-sub">Product Bundle — Enrollment Monitor</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-dot">DEMO</div>
+    <div class="week-badge" id="curWeekLabel" onclick="document.querySelector('.week-nav').scrollIntoView({behavior:'smooth'})">▼ WEEK 4 OF 8</div>
+  </div>
+</header>
+
+<nav class="week-nav" id="weekNav">
+  <!-- buttons injected by JS -->
+</nav>
+
+<main>
+  <!-- ALERT BANNER -->
+  <div class="alert" id="alertBanner">
+    <div class="alert-icon">⚠️</div>
+    <div id="alertText"></div>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip">
+    <div class="kpi green">
+      <div class="kpi-label">Total Enrolled</div>
+      <div class="kpi-value" id="kpiEnrolled">—</div>
+      <div class="kpi-sub" id="kpiEnrolledSub">—</div>
+      <div class="kpi-delta up" id="kpiEnrolledDelta">—</div>
+      <div class="prog-wrap" style="margin-top:10px">
+        <div class="prog-bar" id="enrollProg" style="background:var(--g-mid)"></div>
+      </div>
+    </div>
+    <div class="kpi teal">
+      <div class="kpi-label">Bundle Take-Up</div>
+      <div class="kpi-value" id="kpiBundle">—</div>
+      <div class="kpi-sub" id="kpiBundleSub">Target ≥ 15%</div>
+      <div class="kpi-delta" id="kpiBundleDelta">—</div>
+      <div class="prog-wrap" style="margin-top:10px">
+        <div class="prog-bar" id="bundleProg" style="background:var(--teal)"></div>
+      </div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">Deposit Completion</div>
+      <div class="kpi-value" id="kpiDeposit">—</div>
+      <div class="kpi-sub">of bundle orders · Target ≥ 80%</div>
+      <div class="kpi-delta" id="kpiDepositDelta">—</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">At-Risk Farmers</div>
+      <div class="kpi-value" id="kpiAtRisk">—</div>
+      <div class="kpi-sub">Ordered, no deposit yet</div>
+      <div class="kpi-delta flat" id="kpiAtRiskDelta">—</div>
+    </div>
+    <div class="kpi moss">
+      <div class="kpi-label">Projected Revenue</div>
+      <div class="kpi-value" id="kpiRevenue">—</div>
+      <div class="kpi-sub" id="kpiRevenueSub">Currency units · 60% collection</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: Enrollment trend + District breakdown -->
+  <div class="grid3">
+    <div class="card">
+      <div class="card-title">Weekly Enrollment & Bundle Orders <span>cumulative vs. target pace</span></div>
+      <div class="chart-wrap">
+        <div id="enrollChart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Enrollment by Type <span>this week</span></div>
+      <div class="chart-wrap" style="height:180px; margin-top:10px">
+        <div id="typeChart"></div>
+      </div>
+      <div style="margin-top:12px; font-size:12px; color:var(--slate); line-height:1.6;" id="typeNote"></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: District table + Payment funnel -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Zone Performance <span>vs. targets</span></div>
+      <table class="dist-table" id="distTable">
+        <thead>
+          <tr>
+            <th>Zone</th>
+            <th>Enrolled</th>
+            <th>Bundle %</th>
+            <th>Dep. Comp.</th>
+            <th>vs. Target</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="distBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Payment Funnel <span>cumulative to date</span></div>
+      <div class="funnel-steps" id="funnelSteps"></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Facilitator league table + Flags -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Facilitator Performance <span>bundle adoption rate · top & bottom</span></div>
+      <table class="fac-table" id="facTable">
+        <thead>
+          <tr>
+            <th>Facilitator</th>
+            <th>Zone</th>
+            <th>Enrolled</th>
+            <th>Bundle %</th>
+            <th>Dep. %</th>
+            <th>Assessment</th>
+          </tr>
+        </thead>
+        <tbody id="facBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Flags & Actions <span>auto-generated · this week</span></div>
+      <div class="flag-list" id="flagList"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Synthetic agricultural programme · Enrollment Dashboard · <span id="footerDate"></span> · Dummy data for demonstration
+</footer>
+
+<script>
+const rows = [{"week": 1, "zone": "Zone A", "facilitator": "F01", "enrolled": 28, "bundle": 6, "product_a": 9, "product_b": 6, "no_order": 7, "deposits": 5}, {"week": 1, "zone": "Zone A", "facilitator": "F02", "enrolled": 21, "bundle": 4, "product_a": 7, "product_b": 5, "no_order": 5, "deposits": 4}, {"week": 1, "zone": "Zone A", "facilitator": "F03", "enrolled": 28, "bundle": 6, "product_a": 10, "product_b": 6, "no_order": 6, "deposits": 5}, {"week": 1, "zone": "Zone A", "facilitator": "F04", "enrolled": 27, "bundle": 5, "product_a": 9, "product_b": 5, "no_order": 8, "deposits": 4}, {"week": 1, "zone": "Zone B", "facilitator": "F05", "enrolled": 21, "bundle": 4, "product_a": 7, "product_b": 5, "no_order": 5, "deposits": 3}, {"week": 1, "zone": "Zone B", "facilitator": "F06", "enrolled": 26, "bundle": 5, "product_a": 9, "product_b": 6, "no_order": 6, "deposits": 4}, {"week": 1, "zone": "Zone B", "facilitator": "F07", "enrolled": 26, "bundle": 4, "product_a": 9, "product_b": 6, "no_order": 7, "deposits": 3}, {"week": 1, "zone": "Zone B", "facilitator": "F08", "enrolled": 22, "bundle": 3, "product_a": 9, "product_b": 5, "no_order": 5, "deposits": 2}, {"week": 1, "zone": "Zone C", "facilitator": "F09", "enrolled": 20, "bundle": 3, "product_a": 8, "product_b": 4, "no_order": 5, "deposits": 2}, {"week": 1, "zone": "Zone C", "facilitator": "F10", "enrolled": 20, "bundle": 3, "product_a": 7, "product_b": 5, "no_order": 5, "deposits": 2}, {"week": 1, "zone": "Zone C", "facilitator": "F11", "enrolled": 19, "bundle": 3, "product_a": 7, "product_b": 4, "no_order": 5, "deposits": 2}, {"week": 1, "zone": "Zone C", "facilitator": "F12", "enrolled": 23, "bundle": 3, "product_a": 9, "product_b": 6, "no_order": 5, "deposits": 2}, {"week": 2, "zone": "Zone A", "facilitator": "F01", "enrolled": 27, "bundle": 6, "product_a": 9, "product_b": 6, "no_order": 6, "deposits": 5}, {"week": 2, "zone": "Zone A", "facilitator": "F02", "enrolled": 26, "bundle": 6, "product_a": 8, "product_b": 5, "no_order": 7, "deposits": 5}, {"week": 2, "zone": "Zone A", "facilitator": "F03", "enrolled": 30, "bundle": 6, "product_a": 11, "product_b": 7, "no_order": 6, "deposits": 5}, {"week": 2, "zone": "Zone A", "facilitator": "F04", "enrolled": 29, "bundle": 6, "product_a": 10, "product_b": 6, "no_order": 7, "deposits": 5}, {"week": 2, "zone": "Zone B", "facilitator": "F05", "enrolled": 30, "bundle": 6, "product_a": 10, "product_b": 6, "no_order": 8, "deposits": 5}, {"week": 2, "zone": "Zone B", "facilitator": "F06", "enrolled": 21, "bundle": 4, "product_a": 8, "product_b": 5, "no_order": 4, "deposits": 3}, {"week": 2, "zone": "Zone B", "facilitator": "F07", "enrolled": 26, "bundle": 4, "product_a": 9, "product_b": 6, "no_order": 7, "deposits": 3}, {"week": 2, "zone": "Zone B", "facilitator": "F08", "enrolled": 25, "bundle": 4, "product_a": 9, "product_b": 5, "no_order": 7, "deposits": 3}, {"week": 2, "zone": "Zone C", "facilitator": "F09", "enrolled": 30, "bundle": 5, "product_a": 10, "product_b": 7, "no_order": 8, "deposits": 3}, {"week": 2, "zone": "Zone C", "facilitator": "F10", "enrolled": 30, "bundle": 4, "product_a": 11, "product_b": 7, "no_order": 8, "deposits": 3}, {"week": 2, "zone": "Zone C", "facilitator": "F11", "enrolled": 28, "bundle": 4, "product_a": 11, "product_b": 6, "no_order": 7, "deposits": 2}, {"week": 2, "zone": "Zone C", "facilitator": "F12", "enrolled": 26, "bundle": 3, "product_a": 10, "product_b": 7, "no_order": 6, "deposits": 2}, {"week": 3, "zone": "Zone A", "facilitator": "F01", "enrolled": 30, "bundle": 7, "product_a": 10, "product_b": 6, "no_order": 7, "deposits": 6}, {"week": 3, "zone": "Zone A", "facilitator": "F02", "enrolled": 22, "bundle": 5, "product_a": 7, "product_b": 4, "no_order": 6, "deposits": 4}, {"week": 3, "zone": "Zone A", "facilitator": "F03", "enrolled": 27, "bundle": 5, "product_a": 9, "product_b": 5, "no_order": 8, "deposits": 4}, {"week": 3, "zone": "Zone A", "facilitator": "F04", "enrolled": 31, "bundle": 6, "product_a": 12, "product_b": 6, "no_order": 7, "deposits": 5}, {"week": 3, "zone": "Zone B", "facilitator": "F05", "enrolled": 32, "bundle": 6, "product_a": 11, "product_b": 8, "no_order": 7, "deposits": 5}, {"week": 3, "zone": "Zone B", "facilitator": "F06", "enrolled": 32, "bundle": 6, "product_a": 11, "product_b": 7, "no_order": 8, "deposits": 5}, {"week": 3, "zone": "Zone B", "facilitator": "F07", "enrolled": 25, "bundle": 4, "product_a": 9, "product_b": 6, "no_order": 6, "deposits": 3}, {"week": 3, "zone": "Zone B", "facilitator": "F08", "enrolled": 31, "bundle": 5, "product_a": 11, "product_b": 7, "no_order": 8, "deposits": 4}, {"week": 3, "zone": "Zone C", "facilitator": "F09", "enrolled": 27, "bundle": 4, "product_a": 10, "product_b": 7, "no_order": 6, "deposits": 3}, {"week": 3, "zone": "Zone C", "facilitator": "F10", "enrolled": 30, "bundle": 4, "product_a": 11, "product_b": 7, "no_order": 8, "deposits": 3}, {"week": 3, "zone": "Zone C", "facilitator": "F11", "enrolled": 23, "bundle": 3, "product_a": 8, "product_b": 5, "no_order": 7, "deposits": 2}, {"week": 3, "zone": "Zone C", "facilitator": "F12", "enrolled": 32, "bundle": 4, "product_a": 12, "product_b": 7, "no_order": 9, "deposits": 2}, {"week": 4, "zone": "Zone A", "facilitator": "F01", "enrolled": 30, "bundle": 7, "product_a": 10, "product_b": 6, "no_order": 7, "deposits": 6}, {"week": 4, "zone": "Zone A", "facilitator": "F02", "enrolled": 28, "bundle": 6, "product_a": 10, "product_b": 6, "no_order": 6, "deposits": 5}, {"week": 4, "zone": "Zone A", "facilitator": "F03", "enrolled": 24, "bundle": 5, "product_a": 9, "product_b": 5, "no_order": 5, "deposits": 4}, {"week": 4, "zone": "Zone A", "facilitator": "F04", "enrolled": 32, "bundle": 6, "product_a": 12, "product_b": 7, "no_order": 7, "deposits": 5}, {"week": 4, "zone": "Zone B", "facilitator": "F05", "enrolled": 29, "bundle": 6, "product_a": 9, "product_b": 6, "no_order": 8, "deposits": 5}, {"week": 4, "zone": "Zone B", "facilitator": "F06", "enrolled": 31, "bundle": 6, "product_a": 10, "product_b": 7, "no_order": 8, "deposits": 4}, {"week": 4, "zone": "Zone B", "facilitator": "F07", "enrolled": 28, "bundle": 5, "product_a": 11, "product_b": 7, "no_order": 5, "deposits": 4}, {"week": 4, "zone": "Zone B", "facilitator": "F08", "enrolled": 32, "bundle": 5, "product_a": 13, "product_b": 8, "no_order": 6, "deposits": 3}, {"week": 4, "zone": "Zone C", "facilitator": "F09", "enrolled": 28, "bundle": 4, "product_a": 11, "product_b": 6, "no_order": 7, "deposits": 3}, {"week": 4, "zone": "Zone C", "facilitator": "F10", "enrolled": 27, "bundle": 4, "product_a": 9, "product_b": 7, "no_order": 7, "deposits": 2}, {"week": 4, "zone": "Zone C", "facilitator": "F11", "enrolled": 32, "bundle": 4, "product_a": 13, "product_b": 8, "no_order": 7, "deposits": 2}, {"week": 4, "zone": "Zone C", "facilitator": "F12", "enrolled": 24, "bundle": 3, "product_a": 9, "product_b": 6, "no_order": 6, "deposits": 2}, {"week": 5, "zone": "Zone A", "facilitator": "F01", "enrolled": 27, "bundle": 6, "product_a": 10, "product_b": 6, "no_order": 5, "deposits": 5}, {"week": 5, "zone": "Zone A", "facilitator": "F02", "enrolled": 30, "bundle": 6, "product_a": 10, "product_b": 6, "no_order": 8, "deposits": 5}, {"week": 5, "zone": "Zone A", "facilitator": "F03", "enrolled": 35, "bundle": 7, "product_a": 13, "product_b": 7, "no_order": 8, "deposits": 6}, {"week": 5, "zone": "Zone A", "facilitator": "F04", "enrolled": 33, "bundle": 6, "product_a": 12, "product_b": 8, "no_order": 7, "deposits": 5}, {"week": 5, "zone": "Zone B", "facilitator": "F05", "enrolled": 34, "bundle": 6, "product_a": 13, "product_b": 7, "no_order": 8, "deposits": 5}, {"week": 5, "zone": "Zone B", "facilitator": "F06", "enrolled": 33, "bundle": 6, "product_a": 13, "product_b": 7, "no_order": 7, "deposits": 4}, {"week": 5, "zone": "Zone B", "facilitator": "F07", "enrolled": 34, "bundle": 6, "product_a": 13, "product_b": 7, "no_order": 8, "deposits": 4}, {"week": 5, "zone": "Zone B", "facilitator": "F08", "enrolled": 29, "bundle": 4, "product_a": 12, "product_b": 7, "no_order": 6, "deposits": 3}, {"week": 5, "zone": "Zone C", "facilitator": "F09", "enrolled": 29, "bundle": 5, "product_a": 11, "product_b": 6, "no_order": 7, "deposits": 3}, {"week": 5, "zone": "Zone C", "facilitator": "F10", "enrolled": 36, "bundle": 5, "product_a": 14, "product_b": 8, "no_order": 9, "deposits": 3}, {"week": 5, "zone": "Zone C", "facilitator": "F11", "enrolled": 34, "bundle": 4, "product_a": 13, "product_b": 8, "no_order": 9, "deposits": 2}, {"week": 5, "zone": "Zone C", "facilitator": "F12", "enrolled": 27, "bundle": 3, "product_a": 10, "product_b": 7, "no_order": 7, "deposits": 2}, {"week": 6, "zone": "Zone A", "facilitator": "F01", "enrolled": 31, "bundle": 7, "product_a": 11, "product_b": 6, "no_order": 7, "deposits": 6}, {"week": 6, "zone": "Zone A", "facilitator": "F02", "enrolled": 38, "bundle": 8, "product_a": 12, "product_b": 7, "no_order": 11, "deposits": 7}, {"week": 6, "zone": "Zone A", "facilitator": "F03", "enrolled": 28, "bundle": 6, "product_a": 10, "product_b": 5, "no_order": 7, "deposits": 5}, {"week": 6, "zone": "Zone A", "facilitator": "F04", "enrolled": 31, "bundle": 6, "product_a": 10, "product_b": 7, "no_order": 8, "deposits": 5}, {"week": 6, "zone": "Zone B", "facilitator": "F05", "enrolled": 36, "bundle": 7, "product_a": 12, "product_b": 9, "no_order": 8, "deposits": 5}, {"week": 6, "zone": "Zone B", "facilitator": "F06", "enrolled": 37, "bundle": 7, "product_a": 13, "product_b": 8, "no_order": 9, "deposits": 5}, {"week": 6, "zone": "Zone B", "facilitator": "F07", "enrolled": 35, "bundle": 6, "product_a": 13, "product_b": 7, "no_order": 9, "deposits": 4}, {"week": 6, "zone": "Zone B", "facilitator": "F08", "enrolled": 29, "bundle": 4, "product_a": 11, "product_b": 7, "no_order": 7, "deposits": 3}, {"week": 6, "zone": "Zone C", "facilitator": "F09", "enrolled": 34, "bundle": 5, "product_a": 13, "product_b": 8, "no_order": 8, "deposits": 3}, {"week": 6, "zone": "Zone C", "facilitator": "F10", "enrolled": 38, "bundle": 5, "product_a": 15, "product_b": 9, "no_order": 9, "deposits": 3}, {"week": 6, "zone": "Zone C", "facilitator": "F11", "enrolled": 28, "bundle": 4, "product_a": 10, "product_b": 6, "no_order": 8, "deposits": 2}, {"week": 6, "zone": "Zone C", "facilitator": "F12", "enrolled": 29, "bundle": 3, "product_a": 11, "product_b": 7, "no_order": 8, "deposits": 2}, {"week": 7, "zone": "Zone A", "facilitator": "F01", "enrolled": 37, "bundle": 8, "product_a": 12, "product_b": 7, "no_order": 10, "deposits": 7}, {"week": 7, "zone": "Zone A", "facilitator": "F02", "enrolled": 37, "bundle": 8, "product_a": 12, "product_b": 9, "no_order": 8, "deposits": 7}, {"week": 7, "zone": "Zone A", "facilitator": "F03", "enrolled": 37, "bundle": 7, "product_a": 14, "product_b": 9, "no_order": 7, "deposits": 6}, {"week": 7, "zone": "Zone A", "facilitator": "F04", "enrolled": 31, "bundle": 6, "product_a": 10, "product_b": 7, "no_order": 8, "deposits": 5}, {"week": 7, "zone": "Zone B", "facilitator": "F05", "enrolled": 30, "bundle": 6, "product_a": 11, "product_b": 7, "no_order": 6, "deposits": 4}, {"week": 7, "zone": "Zone B", "facilitator": "F06", "enrolled": 33, "bundle": 6, "product_a": 11, "product_b": 7, "no_order": 9, "deposits": 4}, {"week": 7, "zone": "Zone B", "facilitator": "F07", "enrolled": 33, "bundle": 6, "product_a": 12, "product_b": 8, "no_order": 7, "deposits": 4}, {"week": 7, "zone": "Zone B", "facilitator": "F08", "enrolled": 32, "bundle": 5, "product_a": 12, "product_b": 8, "no_order": 7, "deposits": 3}, {"week": 7, "zone": "Zone C", "facilitator": "F09", "enrolled": 34, "bundle": 5, "product_a": 13, "product_b": 8, "no_order": 8, "deposits": 3}, {"week": 7, "zone": "Zone C", "facilitator": "F10", "enrolled": 34, "bundle": 5, "product_a": 12, "product_b": 9, "no_order": 8, "deposits": 3}, {"week": 7, "zone": "Zone C", "facilitator": "F11", "enrolled": 38, "bundle": 5, "product_a": 15, "product_b": 9, "no_order": 9, "deposits": 3}, {"week": 7, "zone": "Zone C", "facilitator": "F12", "enrolled": 33, "bundle": 4, "product_a": 12, "product_b": 9, "no_order": 8, "deposits": 2}, {"week": 8, "zone": "Zone A", "facilitator": "F01", "enrolled": 41, "bundle": 9, "product_a": 14, "product_b": 8, "no_order": 10, "deposits": 8}, {"week": 8, "zone": "Zone A", "facilitator": "F02", "enrolled": 37, "bundle": 8, "product_a": 12, "product_b": 8, "no_order": 9, "deposits": 7}, {"week": 8, "zone": "Zone A", "facilitator": "F03", "enrolled": 40, "bundle": 8, "product_a": 15, "product_b": 9, "no_order": 8, "deposits": 6}, {"week": 8, "zone": "Zone A", "facilitator": "F04", "enrolled": 32, "bundle": 6, "product_a": 12, "product_b": 6, "no_order": 8, "deposits": 5}, {"week": 8, "zone": "Zone B", "facilitator": "F05", "enrolled": 34, "bundle": 6, "product_a": 11, "product_b": 7, "no_order": 10, "deposits": 4}, {"week": 8, "zone": "Zone B", "facilitator": "F06", "enrolled": 35, "bundle": 6, "product_a": 12, "product_b": 9, "no_order": 8, "deposits": 4}, {"week": 8, "zone": "Zone B", "facilitator": "F07", "enrolled": 41, "bundle": 7, "product_a": 14, "product_b": 9, "no_order": 11, "deposits": 5}, {"week": 8, "zone": "Zone B", "facilitator": "F08", "enrolled": 41, "bundle": 6, "product_a": 14, "product_b": 10, "no_order": 11, "deposits": 4}, {"week": 8, "zone": "Zone C", "facilitator": "F09", "enrolled": 41, "bundle": 6, "product_a": 15, "product_b": 10, "no_order": 10, "deposits": 4}, {"week": 8, "zone": "Zone C", "facilitator": "F10", "enrolled": 35, "bundle": 5, "product_a": 13, "product_b": 8, "no_order": 9, "deposits": 3}, {"week": 8, "zone": "Zone C", "facilitator": "F11", "enrolled": 36, "bundle": 5, "product_a": 13, "product_b": 9, "no_order": 9, "deposits": 3}, {"week": 8, "zone": "Zone C", "facilitator": "F12", "enrolled": 36, "bundle": 4, "product_a": 14, "product_b": 9, "no_order": 9, "deposits": 2}];
+const target = 3000, bundleTarget = .15;
+let week = 5;
+const zones = [...new Set(rows.map(r => r.zone))].sort();
+const $ = id => document.getElementById(id);
+const pct = x => (100*x).toFixed(1)+'%';
+const ratio = (a,b) => b ? a/b : 0;
+const totals = rs => Object.fromEntries(['enrolled','bundle','product_a','product_b','no_order','deposits'].map(k=>[k,rs.reduce((n,r)=>n+r[k],0)]));
+const ns = 'http://www.w3.org/2000/svg';
+function el(tag,attrs,text) {
+  const e=document.createElementNS(ns,tag);
+  for(const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+  if(text!==undefined) e.textContent=text;
+  return e;
+}
+function frame(id,w,h) {
+  const s=el('svg',{viewBox:'0 0 '+w+' '+h,role:'img',width:'100%',height:'100%'});
+  $(id).replaceChildren(s);return s;
+}
+function lineChart(history) {
+  const s=frame('enrollChart',600,235), l=48,r=580,t=12,b=194;
+  const max=Math.max(target,...history.map(x=>x.enrolled));
+  const x=i=>l+i*(r-l)/Math.max(week-1,1), y=v=>b-v/max*(b-t);
+  for(let i=0;i<=4;i++){
+    const v=max*i/4;
+    s.append(el('line',{x1:l,x2:r,y1:y(v),y2:y(v),stroke:'#e4e6e1'}),el('text',{x:l-6,y:y(v)+4,'text-anchor':'end','font-size':11,fill:'#4a5568'},Math.round(v)));
+  }
+  history.forEach((_,i)=>s.append(el('text',{x:x(i),y:b+18,'text-anchor':'middle','font-size':11,fill:'#4a5568'},'W'+(i+1))));
+  const series=[['Enrolled','#2C6E2E',history.map(d=>d.enrolled)],['Target pace','#8a929a',history.map((_,i)=>target*(i+1)/8)],['Bundle orders','#0B7285',history.map(d=>d.bundle)]];
+  series.forEach(([label,color,values],j)=>{
+    s.append(el('polyline',{points:values.map((v,i)=>x(i)+','+y(v)).join(' '),fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':j===1?'6 4':'none'}));
+    if(j!==1) values.forEach((v,i)=>{
+      const dot=el('circle',{cx:x(i),cy:y(v),r:4,fill:color});
+      dot.append(el('title',{},label+' · week '+(i+1)+': '+v));s.append(dot);
+    });
+    const lx=80+j*175;
+    s.append(el('line',{x1:lx,x2:lx+18,y1:230,y2:230,stroke:color,'stroke-width':3}),el('text',{x:lx+23,y:234,'font-size':11,fill:'#4a5568'},label));
+  });
+}
+function donut(d){
+  const s=frame('typeChart',280,180),colors=['#0B7285','#2C6E2E','#8FBC45','#D1D5DB'];
+  const values=[d.bundle,d.product_a,d.product_b,d.no_order],labels=['Bundle','Product A','Product B','No order'];
+  let offset=0;const c=2*Math.PI*52;
+  values.forEach((v,i)=>{
+    const length=ratio(v,d.enrolled)*c;
+    const ring=el('circle',{cx:70,cy:87,r:52,fill:'none',stroke:colors[i],'stroke-width':24,'stroke-dasharray':length+' '+c,'stroke-dashoffset':-offset,transform:'rotate(-90 70 87)'});
+    ring.append(el('title',{},labels[i]+': '+v));s.append(ring);offset+=length;
+    s.append(el('rect',{x:145,y:32+i*31,width:11,height:11,rx:2,fill:colors[i]}),el('text',{x:162,y:42+i*31,'font-size':11,fill:'#4a5568'},labels[i]+' '+pct(ratio(v,d.enrolled))));
+  });
+}
+function render(){
+  const cumulative=rows.filter(r=>r.week<=week),d=totals(cumulative),current=totals(rows.filter(r=>r.week===week));
+  const history=Array.from({length:week},(_,i)=>totals(rows.filter(r=>r.week<=i+1)));
+  const bp=ratio(d.bundle,d.enrolled),dp=ratio(d.deposits,d.bundle),risk=d.bundle-d.deposits;
+  $('curWeekLabel').textContent='WEEK '+week+' OF 8';
+  document.querySelectorAll('.wk-btn').forEach((b,i)=>{b.classList.toggle('active',i===week-1);b.setAttribute('aria-pressed',i===week-1);});
+  $('kpiEnrolled').textContent=d.enrolled.toLocaleString();
+  $('kpiEnrolledSub').textContent=pct(d.enrolled/target)+' of '+target.toLocaleString()+' target';
+  $('kpiEnrolledDelta').textContent='+'+current.enrolled+' wk';
+  $('enrollProg').style.width=Math.min(100,100*d.enrolled/target)+'%';
+  $('kpiBundle').textContent=pct(bp);
+  $('kpiBundleSub').textContent=d.bundle+' orders · Target 15%';
+  $('kpiBundleDelta').textContent=bp>=bundleTarget?'On track':'Below target';
+  $('kpiBundleDelta').className='kpi-delta '+(bp>=bundleTarget?'up':'down');
+  $('bundleProg').style.width=Math.min(100,100*bp/bundleTarget)+'%';
+  $('kpiDeposit').textContent=pct(dp);
+  $('kpiDepositDelta').textContent=dp>=.8?'On track':'Below target';
+  $('kpiDepositDelta').className='kpi-delta '+(dp>=.8?'up':'down');
+  $('kpiAtRisk').textContent=risk;
+  $('kpiAtRiskDelta').textContent='Unpaid';
+  $('kpiRevenue').textContent=(d.bundle*50*.60/1000).toFixed(1)+'k';
+  $('kpiRevenueSub').textContent='Currency units · 60% collection assumption';
+  const zd=zones.map((zone,i)=>{
+    const v=totals(cumulative.filter(r=>r.zone===zone));
+    return {zone,...v,bp:ratio(v.bundle,v.enrolled),dp:ratio(v.deposits,v.bundle),target:[1200,1000,800][i]};
+  });
+  let message,tone;
+  if(dp<.70){tone='bad';message='Deposit completion is '+pct(dp)+'. Review '+risk+' unpaid bundle orders for follow-up.';}
+  else if(d.enrolled/target<week/8-.05){tone='';message='Enrollment is behind the planned pace. Review zone performance and schedule outreach.';}
+  else {tone='good';message='Enrollment is on pace. Bundle take-up is '+pct(bp)+' and deposit completion is '+pct(dp)+'.';}
+  $('alertBanner').className='alert '+tone;$('alertText').textContent=message;
+  lineChart(history);donut(current);
+  $('typeNote').textContent=current.bundle+' bundle orders this week ('+pct(ratio(current.bundle,current.enrolled))+').';
+  $('distBody').innerHTML=zd.map(z=>{
+    const status=z.bp>=.18&&z.dp>=.8?'on-track':z.bp>=.12?'at-risk':'off-track';
+    return '<tr><td><strong>'+z.zone+'</strong></td><td>'+z.enrolled+'</td><td><span class="mini-bar-wrap"><span class="mini-bar" style="display:block;background:var(--teal);width:'+Math.min(100,z.bp/.3*100)+'%"></span></span> '+pct(z.bp)+'</td><td>'+pct(z.dp)+'</td><td>'+pct(z.enrolled/z.target)+'</td><td><span class="status-pill '+status+'">'+({'on-track':'On Track','at-risk':'At Risk','off-track':'Off Track'}[status])+'</span></td></tr>';
+  }).join('');
+  const funnel=[['Enrolled farmers',d.enrolled,target,'var(--g-mid)'],['Bundle orders',d.bundle,d.enrolled,'var(--teal)'],['Deposits completed',d.deposits,d.bundle,'var(--moss)'],['Unpaid orders',risk,d.bundle,'var(--amber)']];
+  $('funnelSteps').innerHTML=funnel.map(([label,n,base,color])=>'<div class="funnel-row"><div class="funnel-label">'+label+'</div><div class="funnel-bar-outer"><div class="funnel-bar-fill" style="width:'+Math.min(100,100*ratio(n,base))+'%;background:'+color+'"></div></div><div class="funnel-n">'+n+' · '+pct(ratio(n,base))+'</div></div>').join('');
+  const workers=[...new Set(cumulative.map(r=>r.facilitator))].map(id=>{
+    const rs=cumulative.filter(r=>r.facilitator===id),v=totals(rs);
+    return {id,zone:rs[0].zone,...v,bp:ratio(v.bundle,v.enrolled),dp:ratio(v.deposits,v.bundle)};
+  }).sort((a,b)=>b.bp-a.bp||a.id.localeCompare(b.id));
+  $('facBody').innerHTML=[...workers.slice(0,3),null,...workers.slice(-2)].map(w=>w?'<tr><td><strong>'+w.id+'</strong></td><td>'+w.zone+'</td><td>'+w.enrolled+'</td><td>'+pct(w.bp)+'</td><td>'+pct(w.dp)+'</td><td>'+(w.bp>=bundleTarget?'Above target':'Review')+'</td></tr>':'<tr><td colspan="6" style="text-align:center">···</td></tr>').join('');
+  const low=[...zd].sort((a,b)=>a.bp-b.bp)[0],high=[...zd].sort((a,b)=>b.bp-a.bp)[0];
+  const flags=[['crit','Unpaid orders',risk+' bundle orders need a deposit follow-up.'],['warn','Lowest bundle take-up',low.zone+' has the lowest bundle rate. Review outreach.'],['good','Leading zone',high.zone+' leads bundle take-up. Share useful practices.']];
+  $('flagList').innerHTML=flags.map(([type,title,body])=>'<div class="flag-item '+type+'"><div class="flag-text"><strong>'+title+'</strong>'+body+'</div></div>').join('');
+}
+for(let i=1;i<=8;i++){
+  const b=document.createElement('button');b.className='wk-btn';b.textContent='Wk '+i;
+  b.addEventListener('click',()=>{week=i;render();});$('weekNav').append(b);
+}
+render();
+
+</script>
+</body>
+</html>

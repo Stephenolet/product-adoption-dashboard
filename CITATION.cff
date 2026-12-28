@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "Cite this draft using the following authors."
+message: "Cite this software using the following authors."
 title: "Agricultural Product Adoption Dashboard"
-version: "0.1.0"
+version: "0.2.0"
 type: software
 authors:
   - family-names: "Olet"

@@ -1,10 +1,19 @@
-"""Build a standalone HTML dashboard from fictional CSV data."""
-import csv,json
+"""Build the self-contained HTML dashboard from fictional weekly aggregates."""
+import csv
+import json
 from pathlib import Path
-with open("data/adoption.csv",encoding="utf-8",newline="") as f:
- rows=list(csv.DictReader(f))
-data=json.dumps(rows).replace("<","\\u003c")
-template=Path("dashboard-template.html").read_text(encoding="utf-8")
-Path("outputs").mkdir(exist_ok=True)
-Path("outputs/dashboard.html").write_text(template.replace("__DATA__",data),encoding="utf-8")
-print("Open outputs/dashboard.html")
+from generate import ROOT, FIELDS
+
+with (ROOT / "weekly.csv").open(encoding="utf-8", newline="") as f:
+    rows = list(csv.DictReader(f))
+for row in rows:
+    for field in FIELDS:
+        if field not in ("zone", "facilitator"):
+            row[field] = int(row[field])
+    assert sum(row[k] for k in ("bundle", "product_a", "product_b", "no_order")) == row["enrolled"]
+    assert 0 <= row["deposits"] <= row["bundle"]
+template = (ROOT / "dashboard-template.html").read_text(encoding="utf-8")
+output = template.replace("__SCRIPT__", (ROOT / "dashboard.js").read_text(encoding="utf-8"))
+output = output.replace("__DATA__", json.dumps(rows).replace("<", "\\u003c"))
+(ROOT / "dashboard.html").write_text(output, encoding="utf-8")
+print("Built dashboard.html")

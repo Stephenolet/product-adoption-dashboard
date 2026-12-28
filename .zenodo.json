@@ -1,0 +1,17 @@
+{
+  "title": "Agricultural Product Adoption Dashboard",
+  "description": "An offline HTML view of enrollment rates by fictional zone. Run `python generate.py adoption` followed by `python build.py`, then open `outputs/dashboard.html`. Python 3 only. All data are synthetic.",
+  "upload_type": "software",
+  "version": "0.1.0",
+  "creators": [
+    {
+      "name": "Olet, Stephen Charles"
+    },
+    {
+      "name": "Eceku, Abraham"
+    },
+    {
+      "name": "Elimu, Emmanuel"
+    }
+  ]
+}
